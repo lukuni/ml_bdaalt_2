@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ургамлын навчны өвчний оношилгоо</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600;7..72,700&family=Inter:wght@400;500;600&display=swap&subset=cyrillic-ext" rel="stylesheet">
+<style>
+/* VOICE: calm field tool, clear and friendly, for a class demo
+   IDEA: a botanist's specimen tag that fills in as the leaf is examined
+   PICTURE: the leaf itself in a large square "examination plate", then the verdict tag
+   COLOUR and TYPE: white ground, deep leaf green bands, ochre for disease; Literata titles, Inter text
+   LAYOUT: one column on phones (title, plate, controls, verdict); plate | verdict side by side above 900px */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1813);--ink:light-dark(#14231a,#e6efe8);--mute:light-dark(#5b6b60,#9db0a3);
+--green:light-dark(#1d5a35,#2c7a4b);--band:light-dark(#1d5a35,#132e20);--sage:light-dark(#eaf2e7,#16261c);
+--line:light-dark(#d5e1d2,#284034);--ochre:light-dark(#b8720f,#e3a33f);--ok:light-dark(#1f7a44,#5cc489);--card:light-dark(#ffffff,#122019)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.plate.drag{outline:3px dashed var(--ochre);outline-offset:-6px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.08;text-wrap:balance;margin:0}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}
+.hero{background:var(--band);color:#f2f7f1;padding-bottom:clamp(64px,8vw,96px)}
+.hero h1{font-size:clamp(32px,6vw,48px)}
+.hero p{margin:.5em 0 0;max-width:60ch;color:#cfe0d2}
+.wrap{max-width:1180px;margin:0 auto}
+.grid{display:grid;gap:24px;grid-template-columns:minmax(0,1fr);margin-top:calc(-1 * clamp(52px,7vw,80px))}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.5vw,24px);box-shadow:0 10px 30px -18px rgba(10,40,20,.45)}
+.plate{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--sage);display:grid;place-items:center}
+.plate img{width:100%;height:100%;object-fit:cover;display:block}
+.empty{text-align:center;color:var(--mute);padding:20px}
+.empty svg{width:42%;max-width:180px;display:block;margin:0 auto 10px}
+.scanline{position:absolute;left:0;right:0;height:3px;background:var(--ochre);box-shadow:0 0 16px var(--ochre);top:0;display:none}
+.busy .scanline{display:block;animation:scan 1s ease-in-out infinite alternate}
+@keyframes scan{to{top:calc(100% - 3px)}}
+@media(prefers-reduced-motion:reduce){.busy .scanline{animation:none;top:50%}}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;width:100%;margin-top:14px;border:0;border-radius:12px;background:var(--green);color:#fff;font:600 17px Inter,sans-serif;cursor:pointer}
+.btn:focus-visible,.seg button:focus-visible,.thumb:focus-visible,.nav:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.btn svg{width:22px;height:22px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0}
+.shead{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+.shead b{font-size:15px}
+.nav{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 4px;scrollbar-width:thin}
+.thumb{flex:none;width:84px;scroll-snap-align:start;border:2px solid transparent;border-radius:10px;padding:0;background:none;cursor:pointer;color:var(--ink);text-align:left}
+.thumb img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block}
+.thumb span{display:block;font-size:12px;line-height:1.25;margin-top:4px;color:var(--mute)}
+.thumb.on{border-color:var(--ochre)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--sage);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--ink);font:500 15px Inter,sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.15);font-weight:600}
+.tag{margin-top:18px;border:1.5px dashed var(--line);border-radius:14px;padding:18px}
+.crop{font-size:14px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.chip{font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;background:var(--sage);white-space:nowrap}
+.chip.sick{color:var(--ochre)}.chip.ok{color:var(--ok)}
+.tag.unknown{border-left:4px solid #b4442e;padding-left:14px;background:rgba(180,68,46,.06);border-radius:6px}
+.tag.unknown .verdict{color:#9a3220}
+.chip.unk{color:#fff;background:#b4442e}
+.why{margin:4px 0 10px 18px;padding:0;font-size:14px;line-height:1.5}
+.verdict{font-size:clamp(28px,5vw,40px);margin:6px 0 10px}
+.conf{display:flex;align-items:baseline;gap:10px}
+.conf strong{font:700 clamp(30px,5vw,40px) Literata,serif}
+.meter{height:10px;background:var(--sage);border-radius:6px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--green);border-radius:6px;transition:width .4s}
+.rows{margin-top:16px;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:4px 10px;font-size:14px}
+.row .bar{grid-column:1/-1;height:6px;background:var(--sage);border-radius:4px;overflow:hidden}
+.row .bar i{display:block;height:100%;background:var(--ochre)}
+.row b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:14px;border-radius:10px;padding:10px 12px;margin-top:14px;background:var(--sage)}
+.warn{background:light-dark(#fdf1dc,#2f2412);color:light-dark(#7a4a06,#f2c87a)}
+.desc{margin:14px 0 0}
+h3{font-size:19px;margin-top:22px}
+.hue{display:flex;align-items:flex-end;gap:2px;height:70px;margin-top:10px}
+.hue i{flex:1;border-radius:2px 2px 0 0;min-height:1px}
+.small{font-size:13px;color:var(--mute)}
+.placeholder{color:var(--mute);padding:28px 8px;text-align:center}
+.how{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.how{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.step h3{margin-top:0;font-size:20px}
+.step p{margin:.4em 0 0;color:var(--mute)}
+.step .n{font:700 14px Inter;color:var(--ochre)}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+@media(max-width:600px){table{font-size:14px}th,td{padding:9px 5px}}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+h2{font-size:clamp(26px,4vw,34px)}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+a{color:var(--green)}
+
+.btn{text-align:center;padding:8px 14px;line-height:1.25}
+@media(max-width:600px){.btn{font-size:16px}
+table.stack thead{display:none}table.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}
+table.stack td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border:0;padding:3px 0;text-align:right}
+table.stack td,table.stack td.num{white-space:normal}table.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;text-align:left;flex:1 1 auto;min-width:0;white-space:normal}
+table.stack td:first-child{font-weight:600;text-align:left}table.stack td:first-child::before{content:none}}
+</style>
+</head>
+<body>
+<header class="band hero"><div class="wrap">
+  <h1>Машин сургалтын алгоритмд суурилсан ургамлын навчны өвчний оношилгоо</h1>
+  <p>Навчны зурагт суурилан ургамлын өвчнийг сонгодог машин сургалтын алгоритмууд (Gradient Boosting, Random Forest) ашиглан ангилах систем. Хамрах хүрээ: алим, эрдэнэ шиш, усан үзэм, төмсний навчны 15 ангилал.</p>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+  <div class="grid">
+    <section class="card" aria-label="Зураг оруулах хэсэг">
+      <div class="plate" id="plate">
+        <div class="empty" id="empty">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 108C60 70 62 40 96 14 104 54 92 92 60 108Z" fill="#7fb47f" opacity=".55"/><path d="M60 108C58 76 44 52 18 36 14 72 30 98 60 108Z" fill="#4f9a5f" opacity=".7"/><path d="M60 110V56M60 84 80 60M60 94 38 66" stroke="#1d5a35" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="82" cy="40" r="5" fill="#b8720f" opacity=".8"/><circle cx="36" cy="64" r="4" fill="#b8720f" opacity=".7"/></svg>
+          <div id="status">Загварын параметрүүдийг ачаалж байна…</div>
+        </div>
+        <img id="preview" alt="Шинжилгээнд оруулсан навчны зураг" hidden>
+        <div class="scanline"></div>
+      </div>
+      <label class="btn" for="file" id="pick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        Зураг авах эсвэл файлаас сонгох
+      </label>
+      <input type="file" id="file" accept="image/*,.heic,.heif">
+      <p class="hint">Систем зөвхөн алим, эрдэнэ шиш, усан үзэм, төмсний навчийг ангилна. Оношилгооны нарийвчлалыг хангахын тулд нэг навчийг ойрын зайнаас, хангалттай гэрэлтүүлэгтэй, нэгэн төрлийн дэвсгэр дээр авсан зургийг ашиглана уу. Дэмжигдэх формат: JPG, PNG, WebP, HEIC/HEIF.</p>
+      <div class="shead"><b>Стандартчилагдсан тестийн загвар зургууд</b>
+        <span><button class="nav" id="prev" aria-label="Өмнөх зураг">‹</button> <button class="nav" id="next" aria-label="Дараагийн зураг">›</button></span></div>
+      <div class="strip" id="strip"></div>
+      <p class="small">Стандартчилагдсан тестийн загвар зургууд нь загварын сургалтад ашиглагдаагүй тестийн олонлогоос (PlantVillage) сонгогдсон.</p>
+    </section>
+
+    <section class="card" aria-label="Оношилгооны үр дүн" aria-live="polite">
+      <div class="seg" role="group" aria-label="Ангиллын алгоритм сонгох">
+        <button id="m-gb" aria-pressed="true">Gradient Boosting</button>
+        <button id="m-rf" aria-pressed="false">Random Forest</button>
+      </div>
+      <div id="out"><p class="placeholder">Зураг оруулсны дараа таамагласан ангилал, загварын итгэлийн түвшин болон хамгийн өндөр магадлалтай гурван ангиллыг энд харуулна.</p></div>
+    </section>
+  </div>
+</div></main>
+
+<section class="band" style="background:var(--sage)"><div class="wrap">
+  <h2>Системийн ажиллах зарчим</h2>
+  <div class="how" style="margin-top:18px">
+    <div class="card step"><span class="n">1-р үе шат</span><h3>Зургийн урьдчилсан боловсруулалт</h3><p>HEIC/HEIF форматыг хөтөч дээр JPEG болгон хөрвүүлнэ. Зургийн төв хэсгээс квадрат мужийг тасдан авч, 512×512 пиксел болгон хэвийн болгосны дараа 128×128 пикселийн нягтралд шилжүүлнэ. Бүх тооцоолол хэрэглэгчийн төхөөрөмж дээр гүйцэтгэгдэх тул зураг сервер рүү дамжуулагдахгүй.</p></div>
+    <div class="card step"><span class="n">2-р үе шат</span><h3>Шинж чанарын ялгалт</h3><p>Өнгөний шинж: HSV гистограмм ба өнгөний моментууд (105 хэмжээс). Бүтцийн шинж: орон нутгийн хоёртын загвар (LBP) болон саарал түвшний хамтын тохиолдлын матрицын (GLCM) үзүүлэлтүүд (58 хэмжээс). Нийт 163 хэмжээст шинжийн вектор үүснэ.</p></div>
+    <div class="card step"><span class="n">3-р үе шат</span><h3>Ангилал</h3><p>Судалгаанд хамгийн өндөр үр дүн үзүүлсэн Gradient Boosting (сурах хурд 0.1) эсвэл Random Forest (n_estimators = 300) алгоритм 15 ангийн магадлалыг тооцож, хамгийн өндөр магадлалтай ангиллыг сонгоно. Гар утасны зурагт тэсвэртэй байдлыг хангах үүднээс загварыг өгөгдлийн баяжуулалт (аугментаци) хийсэн олонлог дээр сургасан.</p></div>
+  </div>
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin-top:0">Загваруудын гүйцэтгэлийн үзүүлэлт</h3>
+    <p class="small" id="dsinfo"></p>
+    <div style="overflow-x:auto"><table class="stack"><thead><tr><th>Алгоритм</th><th class="num">Өгөгдлийн баяжуулалтгүй (Эх олонлог) сургасан загвар</th><th class="num">Системийн загвар</th><th class="num">Өгөгдлийн баяжуулалттай (Аугментацитай) тестийн олонлог</th><th class="num">Macro F1</th></tr></thead><tbody id="mt"></tbody></table></div>
+    <p class="small" id="augnote" style="margin-top:10px"></p>
+    <p class="small" id="oodnote"></p>
+    <p class="small" style="margin-top:12px">Систем лабораторийн нөхцөлд авсан зургууд дээр сургагдсан тул талбайн нөхцөлд авсан зураг дээр нарийвчлал буурах магадлалтай. Энэхүү систем нь сургалт, судалгааны зориулалттай бөгөөд бодит оношилгоог ургамал хамгааллын мэргэжилтэн гүйцэтгэнэ.</p>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  Машин сургалт хичээлийн бие даалтын ажил · Х. Дэлгэр, Ч. Оюумаа · ШУТИС, Мэдээлэл, холбооны технологийн сургууль. Өгөгдлийн эх сурвалж: <a href="https://github.com/spMohanty/PlantVillage-Dataset">PlantVillage</a>.
+</div></footer>
+
+<script src="heic2any.main-thread.js"></script>
+<script src="leafml.js"></script>
+<script>
+{
+const INFO = [
+  ["Алимны навч","Хамуу","Үүсгэгч: Venturia inaequalis (мөөгөнцөр). Шинж тэмдэг: навчны гадаргуу дээр чидун ногооноос хар хүрэн өнгийн, хилэн бүрхүүлтэй толбо үүснэ."],
+  ["Алимны навч","Хар ялзрал","Үүсгэгч: Botryosphaeria obtusa (мөөгөнцөр). Шинж тэмдэг: нил хүрэн хүрээтэй, төв хэсэг нь цайвар өнгөтэй дугуй толбо үүснэ."],
+  ["Алимны навч","Зэв","Үүсгэгч: Gymnosporangium juniperi-virginianae (мөөгөнцөр). Шинж тэмдэг: навчны дээд талд тод шар, улбар шар өнгийн толбо үүснэ."],
+  ["Алимны навч","Эрүүл",""],
+  ["Эрдэнэ шишийн навч","Саарал толбо","Үүсгэгч: Cercospora zeae-maydis (мөөгөнцөр). Шинж тэмдэг: навчны судлын дагуу тэгш өнцөгт хэлбэрийн саарал хүрэн толбо үүснэ."],
+  ["Эрдэнэ шишийн навч","Энгийн зэв","Үүсгэгч: Puccinia sorghi (мөөгөнцөр). Шинж тэмдэг: навчны хоёр талд хүрэн улаан спор бүхий жижиг товруу үүснэ."],
+  ["Эрдэнэ шишийн навч","Хойд навчны гандрал","Үүсгэгч: Exserohilum turcicum (мөөгөнцөр). Шинж тэмдэг: навчин дээр урт зуйван хэлбэрийн саарал ногоон толбо үүснэ."],
+  ["Эрдэнэ шишийн навч","Эрүүл",""],
+  ["Усан үзмийн навч","Хар ялзрал","Үүсгэгч: Guignardia bidwellii (мөөгөнцөр). Шинж тэмдэг: бараан хүрээтэй хүрэн дугуй толбо, түүний дотор жижиг хар цэгүүд үүснэ."],
+  ["Усан үзмийн навч","Эска (хар улаанбурхан)","Үүсгэгч: модлог эдийг гэмтээдэг мөөгөнцрийн цогц. Шинж тэмдэг: навчны судал хоорондын хэсэг шарлаж, улмаар хүрэн өнгөтэй болж хатна."],
+  ["Усан үзмийн навч","Навчны гандрал","Үүсгэгч: Pseudocercospora vitis (мөөгөнцөр). Шинж тэмдэг: жигд бус хэлбэрийн хүрэн толбо үүсч, улмаар навч хатна."],
+  ["Усан үзмийн навч","Эрүүл",""],
+  ["Төмсний навч","Эрт гандрал","Үүсгэгч: Alternaria solani (мөөгөнцөр). Шинж тэмдэг: доод навчнаас эхлэн төвлөрсөн цагираган хээтэй хар хүрэн толбо үүснэ."],
+  ["Төмсний навч","Хожуу гандрал","Үүсгэгч: Phytophthora infestans (ооцет). Шинж тэмдэг: усархаг бараан толбо үүсч, чийглэг нөхцөлд хурдацтай тархана."],
+  ["Төмсний навч","Эрүүл",""]
+];
+const FORMAT_ERROR = "Зургийн форматыг уншихад алдаа гарлаа. Та зургийн форматыг стандарт JPG эсвэл PNG хэлбэрт хөрвүүлж оруулах эсвэл Safari хөтөч ашиглана уу (Mac дээр Preview-ээр нээгээд File → Export → JPEG).";
+const NORM = 512;          // every image is normalised to at most 512x512 before feature extraction
+const $ = (id) => document.getElementById(id);
+const pct = (v) => (v * 100).toFixed(1) + "%";
+const clean = (e) => String((e && e.message) || e).replace(/[<>&]/g, "");
+let MODEL = null, last = null, algo = "gb", SAMPLES = [], pending = null, busy = false;
+
+function setStatus(t) { $("status").textContent = t; }
+function info(msg) { $("out").innerHTML = `<p class="placeholder">${msg}</p>`; }
+function fail(msg) { busy = false; $("plate").classList.remove("busy"); $("out").innerHTML = `<p class="note warn" role="alert">${msg}</p>`; }
+
+async function load() {
+  try {
+    const emb = document.getElementById("model-data");
+    let text;
+    if (emb) text = emb.textContent;
+    else {
+      const r = await fetch("model.json");
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      if (r.body && r.body.getReader) {
+        const reader = r.body.getReader(); const parts = []; let got = 0;
+        for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length; setStatus("Загварын параметрүүдийг ачаалж байна… " + (got / 1e6).toFixed(1) + " МБ"); }
+        const all = new Uint8Array(got); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+        text = new TextDecoder().decode(all);
+      } else text = await r.text();
+    }
+    MODEL = JSON.parse(text);
+    setStatus("Систем бэлэн. Навчны зургийг оруулна уу.");
+    renderMetrics();
+    if (pending) { const p = pending; pending = null; analyseBlob(p); }
+  } catch (e) {
+    const local = location.protocol === "file:";
+    setStatus("Загварыг ачаалахад алдаа гарлаа.");
+    fail(`Загварын файлыг (model.json) ачаалах үед алдаа гарлаа: ${clean(e)}. ${local ? "Салангид файлтай хувилбарыг ашиглаж байгаа бол site хавтас дотроос «python3 -m http.server 8000» тушаалыг ажиллуулж, http://localhost:8000 хаягаар нээнэ үү. Эсвэл бүх өгөгдлийг агуулсан leaf_app.html файлыг ашиглана уу." : "Сүлжээний холболтоо шалгаад хуудсыг дахин ачаална уу."}`);
+  }
+  try {
+    const es = document.getElementById("samples-data");
+    SAMPLES = es ? JSON.parse(es.textContent) : await (await fetch("samples.json")).json();
+    $("strip").innerHTML = SAMPLES.map((s, i) => `<button class="thumb" data-i="${i}" aria-label="${INFO[s.c][0]}: ${INFO[s.c][1]}"><img src="${s.src}" alt=""><span>${INFO[s.c][0]}<br>${INFO[s.c][1]}</span></button>`).join("");
+  } catch (e) { $("strip").innerHTML = '<p class="small">Стандартчилагдсан тестийн загвар зургуудыг ачаалж чадсангүй.</p>'; }
+}
+
+function renderMetrics() {
+  const m = MODEL.metrics, n = (v) => v.toLocaleString("en-US");
+  $("dsinfo").textContent = `Загваруудыг өгүүллийн дүгнэлтэд үндэслэн сургасан: PlantVillage өгөгдлийн сангийн ижил 15 ангиас шинээр санамсаргүй түүвэрлэсэн ${n(MODEL.n_train + MODEL.n_test)} зураг (анги бүрээс 300 хүртэл), ангийн харьцааг хадгалсан 70/30 хуваалт (сургалт ${n(MODEL.n_train)}, тест ${n(MODEL.n_test)}), өнгө ба бүтцийн 163 шинж (HOG-гүй), 5 хэсэгт хөндлөн шалгалт. Иймд үзүүлэлтүүд нь өгүүллийн 2-р хүснэгтийн (1,927 шинж, өөр түүвэр) үр дүнгээс ялгаатай. Бүх үзүүлэлтийг сургалтад ашиглагдаагүй тестийн олонлог дээр тооцов.`;
+  $("mt").innerHTML = [["Gradient Boosting", m.paper_gb, m.app_gb], ["Random Forest", m.paper_rf, m.app_rf]].map(([name, pp, ap]) =>
+    `<tr><td>${name}</td><td class="num" data-l="Өгөгдлийн баяжуулалтгүй (Эх олонлог) сургасан загвар">${pct(pp.acc)}</td><td class="num" data-l="Системийн загвар">${pct(ap.acc)}</td><td class="num" data-l="Өгөгдлийн баяжуулалттай (Аугментацитай) тестийн олонлог">${pct(ap.acc_aug)}</td><td class="num" data-l="Macro F1">${ap.f1.toFixed(3)}</td></tr>`).join("");
+  $("augnote").textContent = `«Өгөгдлийн баяжуулалтгүй (Эх олонлог) сургасан загвар» нь зөвхөн эх зургуудаас бүрдсэн олонлог дээр сургагдсан. «Системийн загвар» нь ижил алгоритм, гиперпараметртэй боловч сургалтын зураг бүрээс гар утасны зургийн нөхцөлийг дуурайлгасан (бүдгэрүүлэлт, JPEG шахалт, гэрэлтүүлгийн өөрчлөлт) хоёр хуулбар үүсгэж баяжуулсан олонлог дээр сургагдсан. Эхний хоёр баганыг анхдагч тестийн олонлог дээр тооцов. «Өгөгдлийн баяжуулалттай (Аугментацитай) тестийн олонлог» нь тестийн зургуудад ижил хувиргалт хийсэн хувилбар бөгөөд эх олонлог дээр сургасан загварын нарийвчлал энэ олонлог дээр ${pct(m.paper_gb.acc_aug)} (Gradient Boosting), ${pct(m.paper_rf.acc_aug)} (Random Forest) хүртэл буурдаг. Иймд систем баяжуулсан өгөгдлөөр сургасан загварыг ашиглана.`;
+  const o = m.ood;
+  $("oodnote").innerHTML = `<b>Системд үл бүртгэгдсэн түүврийг илрүүлэх механизм.</b> Хамгийн өндөр магадлал тогтоосон босгоос бага (Gradient Boosting ${pct(MODEL.ood.min_prob.gb)}, Random Forest ${pct(MODEL.ood.min_prob.rf)}; Random Forest-ийн магадлал нь 300 шийдвэрийн модны саналын харьцаа тул харьцангуй бага утгатай байдаг), эсвэл шинжийн вектор 15 ангийн аль ч төвөөс хэт алслагдсан тохиолдолд систем оношилгоо гаргахгүй бөгөөд түүврийг «Системд үл бүртгэгдсэн / Оношлох боломжгүй түүвэр» гэж тодорхойлно. Тестийн олонлогийн бодит навчны ${pct(o.gb_test_reject)} (Gradient Boosting), ${pct(o.rf_test_reject)} (Random Forest)-ийг алдаатайгаар татгалздаг. Сургалтад хамрагдаагүй бусад ургамлын (улаан лооль, чинжүү, гүзээлзгэнэ, интоор, тоор, шар буурцаг г.м.) PlantVillage навчны ${pct(o.gb_unseen_reject)} (Gradient Boosting), ${pct(o.rf_unseen_reject)} (Random Forest)-ийг зөв илрүүлдэг. Иймд бусад ургамлын навчинд буруу оношилгоо гарах магадлал хадгалагдсаар байна.`;
+}
+
+// ---------- image input: HEIC conversion and canvas normalisation ----------
+async function isHeic(file) {
+  const name = (file.name || "").toLowerCase();
+  if (/hei[cf]/.test(file.type || "") || /\.(heic|heif)$/.test(name)) return true;
+  try {
+    const b = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    const brand = String.fromCharCode(...b.slice(4, 12));
+    return /^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(brand);
+  } catch (e) { return false; }
+}
+const paint = () => new Promise((r) => setTimeout(r, 40));       // let the status text render before heavy work
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+function viaImg(blob) {          // fallback decoder through <img> (blob: image URLs are allowed; no Worker involved)
+  return new Promise((res, rej) => {
+    let url;
+    try { url = URL.createObjectURL(blob); } catch (e) { rej(e); return; }
+    const img = new Image();
+    img.onload = () => { try { res({ src: img, w: img.naturalWidth, h: img.naturalHeight, done: () => { try { URL.revokeObjectURL(url); } catch (e) {} } }); } catch (e) { rej(e); } };
+    img.onerror = () => { try { URL.revokeObjectURL(url); } catch (e) {} rej(new Error("decode")); };
+    img.src = url;
+  });
+}
+async function decode(blob) {    // -> {src, w, h, done()} drawable on a canvas
+  if (typeof createImageBitmap === "function") {
+    try {
+      let bm;
+      try { bm = await createImageBitmap(blob, { imageOrientation: "from-image" }); }
+      catch (e) { bm = await createImageBitmap(blob); }
+      if (bm && bm.width && bm.height) return { src: bm, w: bm.width, h: bm.height, done: () => { try { bm.close && bm.close(); } catch (e) {} } };
+    } catch (e) { /* fall through to <img> */ }
+  }
+  return viaImg(blob);
+}
+async function toDrawable(file) {
+  const heic = await isHeic(file);
+  try {
+    const d = await withTimeout(decode(file), 20000);
+    if (d && d.w && d.h) return d;
+    if (d) d.done();
+  } catch (e) { if (!heic) throw e; }
+  if (!heic) throw new Error("decode");
+  if (typeof heic2any !== "function") throw new Error("heic2any unavailable");
+  info("HEIC/HEIF форматын зургийг JPEG формат руу хөрвүүлж байна…");
+  await paint();
+  let out;
+  try { out = await withTimeout(heic2any({ blob: file, toType: "image/jpeg", quality: 0.92, multiple: false }), 90000); }
+  catch (e) { throw new Error("heic: " + clean(e && e.message ? e.message : e)); }
+  const jpeg = Array.isArray(out) ? out[0] : out;
+  if (!(jpeg instanceof Blob)) throw new Error("heic: empty result");
+  return withTimeout(decode(jpeg), 20000);
+}
+// centre square -> progressive halving -> at most NORM x NORM canvas (bounded memory)
+function normalise(d) {
+  const s = Math.min(d.w, d.h), sx = (d.w - s) / 2, sy = (d.h - s) / 2;
+  const T = s >= NORM ? NORM : 256;
+  let size = T; while (size * 2 <= s && size * 2 <= 2048) size *= 2;
+  let cv = document.createElement("canvas"), g = null;
+  for (;;) {                         // if a large canvas cannot be allocated, retry smaller (never below T)
+    try { cv.width = cv.height = size; g = cv.getContext("2d"); if (!g) throw new Error("canvas"); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(d.src, sx, sy, s, s, 0, 0, size, size); break; }
+    catch (e) { if (size <= T) throw e; size = size / 2; }
+  }
+  while (size > T) {
+    const half = size / 2, nx = document.createElement("canvas"); nx.width = nx.height = half;
+    const ng = nx.getContext("2d"); ng.imageSmoothingEnabled = true; ng.imageSmoothingQuality = "high";
+    ng.drawImage(cv, 0, 0, half, half);
+    cv.width = cv.height = 0; cv = nx; size = half;
+  }
+  return cv;     // T x T (512, or 256 for small images)
+}
+function pixels256(cv) {        // 512 -> 2x2 box average -> 256 (the model's input), 256 -> as is
+  const g = cv.getContext("2d", { willReadFrequently: true }), T = cv.width, big = g.getImageData(0, 0, T, T).data;
+  if (T === 256) return big;
+  const k = T / 256, kk = k * k, px = new Uint8ClampedArray(256 * 256 * 4);
+  for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+    let r = 0, gg = 0, b = 0;
+    for (let dy = 0; dy < k; dy++) { let o = ((y * k + dy) * T + x * k) * 4; for (let dx = 0; dx < k; dx++, o += 4) { r += big[o]; gg += big[o + 1]; b += big[o + 2]; } }
+    const o2 = (y * 256 + x) * 4; px[o2] = Math.round(r / kk); px[o2 + 1] = Math.round(gg / kk); px[o2 + 2] = Math.round(b / kk); px[o2 + 3] = 255;
+  }
+  return px;
+}
+async function analyseBlob(blob) {
+  if (!MODEL) { pending = blob; info("Загварын ачаалал дуусмагц зургийг автоматаар боловсруулна…"); return; }
+  if (busy) return; busy = true;
+  const plate = $("plate");
+  try { plate.classList.add("busy"); info("Зургийг боловсруулж байна…"); await paint(); } catch (e) {}
+  let d = null, cv = null;
+  try { d = await toDrawable(blob); }
+  catch (e) { console.warn("image decode failed:", e); fail(FORMAT_ERROR); return; }
+  try {
+    const t0 = performance.now();
+    cv = normalise(d);
+    try { $("empty").hidden = true; const pv = $("preview"); pv.hidden = false; pv.src = cv.toDataURL("image/jpeg", 0.9); } catch (e) { /* preview is optional */ }
+    const f = LeafML.features(pixels256(cv));
+    last = { f, gb: LeafML.classify(MODEL, f, "gb"), rf: LeafML.classify(MODEL, f, "rf"), ms: performance.now() - t0 };
+    busy = false; plate.classList.remove("busy");
+    render();
+    if (window.innerWidth < 900) $("out").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  } catch (e) {
+    console.warn("image processing failed:", e);
+    fail(FORMAT_ERROR);
+  } finally {
+    try { d && d.done(); } catch (e) {}
+    try { if (cv) cv.width = cv.height = 0; } catch (e) {}
+  }
+}
+// last line of defence: no unexpected error may leave the page stuck in the "processing" state
+window.addEventListener("error", (ev) => { if (busy) { console.warn(ev.error || ev.message); fail(FORMAT_ERROR); } });
+window.addEventListener("unhandledrejection", (ev) => { if (busy) { console.warn(ev.reason); fail(FORMAT_ERROR); } });
+
+function dataUrlToBlob(u) {
+  const [head, b64] = u.split(","), bin = atob(b64), arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: (head.match(/data:([^;]+)/) || [])[1] || "image/jpeg" });
+}
+function top(p, n) { return Array.from(p, (v, i) => [i, v]).sort((a, b) => b[1] - a[1]).slice(0, n); }
+
+function render() {
+  try { renderInner(); } catch (e) { console.warn(e); fail(FORMAT_ERROR); }
+}
+function renderInner() {
+  if (!last) return;
+  const r = last[algo], o = last[algo === "gb" ? "rf" : "gb"], p = r.probs;
+  const t3 = top(p, 3);
+  const otherName = algo === "gb" ? "Random Forest" : "Gradient Boosting";
+  const rowsHtml = t3.map(([i, v]) => `<div class="row"><span>${INFO[i][0]} — ${INFO[i][1]}</span><b>${pct(v)}</b><div class="bar"><i style="width:${(v * 100).toFixed(1)}%"></i></div></div>`).join("");
+  const hue = Array.from(last.f.slice(0, 32)); const hm = Math.max(...hue) || 1;
+  const hueHtml = `<h3>Зургаас ялгасан өнгөний шинж</h3>
+    <div class="hue" aria-label="Өнгөний аясын (hue) гистограмм">${hue.map((v, k) => `<i style="height:${(v / hm * 100).toFixed(1)}%;background:hsl(${(k + 0.5) * 360 / 32},60%,45%)"></i>`).join("")}</div>
+    <p class="small">Өнгөний аясын (H) 32 баганат гистограмм нь нийт 163 шинжийн бүрэлдэхүүн хэсэг юм. Боловсруулалтын хугацаа: ${last.ms.toFixed(0)} мс.</p>`;
+  if (r.unknown) {
+    const why = [];
+    if (r.reasons.includes("low_confidence")) why.push(`<li>Хамгийн өндөр магадлал (<b>${pct(r.maxProb)}</b>) нь шаардлагатай босго утгаас (<b>${pct(r.minProb)}</b>) бага байна.</li>`);
+    if (r.reasons.includes("far_from_classes")) why.push(`<li>Зургийн өнгө, бүтцийн шинж аль ч ангийн төвөөс хэт алслагдсан байна (зай <b>${r.dist.toFixed(2)}</b>, босго <b>${r.distThr.toFixed(2)}</b>).</li>`);
+    $("out").dataset.cls = "unknown";
+    $("out").innerHTML = `
+    <div class="tag unknown" role="alert">
+      <div class="crop"><span>Ангилал тогтоогдсонгүй</span><span class="chip unk">Үл бүртгэгдсэн</span></div>
+      <h2 class="verdict">${LeafML.UNKNOWN_LABEL}</h2>
+      <p class="desc">Шалтгаан:</p>
+      <ul class="why">${why.join("")}</ul>
+      <p class="note">Уг түүвэр нь системд хамрагдаагүй ургамлын навч, олон навч агуулсан зураг, өнгөлөг дэвсгэр эсвэл бүдэг зураг байж болзошгүй. Алим, эрдэнэ шиш, усан үзэм, төмсний нэг навчийг ойрын зайнаас, нэгэн төрлийн дэвсгэр дээр, хангалттай гэрэлтүүлэгтэй авсан зургийг ашиглана уу.</p>
+    </div>
+    <h3>Хамгийн ойр ангилал (найдвартай бус)</h3>
+    <div class="rows" style="opacity:.55">${rowsHtml}</div>
+    ${hueHtml}`;
+    return;
+  }
+  const ci = r.index, cv = r.maxProb, inf = INFO[ci], healthy = inf[1] === "Эрүүл";
+  const agree = o.unknown ? `${otherName} алгоритм уг түүврийг системд үл бүртгэгдсэн гэж үнэлсэн тул энэхүү оношилгоог болгоомжтой хүлээн авна уу.`
+    : o.index === ci ? `${otherName} алгоритм мөн ижил ангилал тогтоосон.` : `${otherName} алгоритм өөр ангилал тогтоосон: ${INFO[o.index][0]} — ${INFO[o.index][1]}.`;
+  $("out").dataset.cls = ci;
+  $("out").innerHTML = `
+    <div class="tag">
+      <div class="crop"><span>${inf[0]}</span><span class="chip ${healthy ? "ok" : "sick"}">${healthy ? "Эрүүл" : "Өвчин илэрсэн"}</span></div>
+      <h2 class="verdict">${healthy ? "Эрүүл навч" : inf[1]}</h2>
+      <div class="conf"><strong>${pct(cv)}</strong><span class="small">загварын итгэлийн түвшин</span></div>
+      <div class="meter"><i style="width:${(cv * 100).toFixed(1)}%"></i></div>
+      ${inf[2] ? `<p class="desc">${inf[2]}</p>` : '<p class="desc">Өвчний шинж тэмдэг илрээгүй.</p>'}
+    </div>
+    <h3>Хамгийн өндөр магадлалтай 3 ангилал</h3>
+    <div class="rows">${rowsHtml}</div>
+    <p class="note">${agree}</p>
+    ${hueHtml}`;
+}
+
+function setAlgo(a) { algo = a; $("m-gb").setAttribute("aria-pressed", a === "gb"); $("m-rf").setAttribute("aria-pressed", a === "rf"); render(); }
+$("m-gb").addEventListener("click", () => setAlgo("gb"));
+$("m-rf").addEventListener("click", () => setAlgo("rf"));
+function useFile(f) {
+  try { useFileInner(f); } catch (e) { console.warn(e); fail(FORMAT_ERROR); }
+}
+function useFileInner(f) {
+  if (!f) return;
+  const name = (f.name || "").toLowerCase();
+  if (f.type && !f.type.startsWith("image/") && !/\.(heic|heif)$/.test(name)) { fail("Оруулсан файл зургийн формат биш байна. JPG, PNG, WebP эсвэл HEIC форматын зураг оруулна уу."); return; }
+  document.querySelectorAll(".thumb.on").forEach((t) => t.classList.remove("on"));
+  analyseBlob(f);
+}
+$("file").addEventListener("change", (e) => { useFile(e.target.files && e.target.files[0]); e.target.value = ""; });
+const plateEl = $("plate");
+plateEl.addEventListener("dragover", (e) => { e.preventDefault(); plateEl.classList.add("drag"); });
+plateEl.addEventListener("dragleave", () => plateEl.classList.remove("drag"));
+plateEl.addEventListener("drop", (e) => { e.preventDefault(); plateEl.classList.remove("drag"); useFile(e.dataTransfer.files && e.dataTransfer.files[0]); });
+$("strip").addEventListener("click", async (e) => {
+  const b = e.target.closest(".thumb"); if (!b) return;
+  document.querySelectorAll(".thumb.on").forEach((t) => t.classList.remove("on")); b.classList.add("on");
+  try { analyseBlob(dataUrlToBlob(SAMPLES[+b.dataset.i].src)); } catch (err) { console.warn(err); fail(FORMAT_ERROR); }
+});
+const scrollBy = (d) => $("strip").scrollBy({ left: d * 280, behavior: "smooth" });
+$("prev").addEventListener("click", () => scrollBy(-1));
+$("next").addEventListener("click", () => scrollBy(1));
+$("strip").addEventListener("keydown", (e) => { if (e.key === "ArrowRight") scrollBy(1); if (e.key === "ArrowLeft") scrollBy(-1); });
+load();
+}
+</script>
+</body>
+</html>
